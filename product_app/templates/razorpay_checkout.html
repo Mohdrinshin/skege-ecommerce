@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Complete Payment | SKEGE{% endblock %}
+
+{% block base %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    
+    <!-- Header -->
+    <div class="text-center mb-8">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-widest mb-3">
+            <i class="ri-shield-check-fill"></i>
+            <span>Secure Razorpay Payment Gateway</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black text-gray-900 uppercase tracking-tight">Complete Your Order</h1>
+        <p class="text-sm text-gray-500 mt-1">Please confirm your payment details below to complete your purchase</p>
+    </div>
+
+    {% if items %}
+    <div class="bg-white rounded-3xl border border-gray-200/90 shadow-xs overflow-hidden">
+        
+        <!-- Order Header info -->
+        <div class="bg-gray-50/80 px-6 sm:px-8 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <span class="text-xs uppercase tracking-wider font-semibold text-gray-500">Order Reference</span>
+                <p class="font-bold text-gray-900 text-sm">#{{ order.id }} &bull; {{ order_id }}</p>
+            </div>
+            <div>
+                <span class="text-xs uppercase tracking-wider font-semibold text-gray-500">Delivery Address</span>
+                <p class="text-xs font-medium text-gray-700">{{ order.address }} ({{ order.phoneNumber }})</p>
+            </div>
+        </div>
+
+        <!-- Order Items -->
+        <div class="p-6 sm:p-8">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">Order Items Summary</h2>
+            <div class="divide-y divide-gray-100">
+                {% for i in items %}
+                <div class="py-3 flex items-center justify-between gap-4 text-sm">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-14 bg-gray-50 rounded-xl overflow-hidden border border-gray-100 shrink-0 flex items-center justify-center">
+                            {% if i.product_object.image %}
+                            <img src="{{ i.product_object.image.url }}" alt="{{ i.product_object.title }}" class="w-full h-full object-cover">
+                            {% else %}
+                            <i class="ri-t-shirt-line text-gray-400 text-lg"></i>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-900 line-clamp-1">{{ i.product_object.title }}</p>
+                            <p class="text-xs text-gray-500">Size: <span class="font-semibold text-gray-700">{{ i.size_object.size }}</span> &bull; Qty: <span class="font-semibold text-gray-700">{{ i.quantity }}</span></p>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="font-bold text-gray-900">₹{{ i.price }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Total Breakdown -->
+            <div class="mt-6 pt-6 border-t border-gray-100 space-y-2">
+                <div class="flex justify-between text-sm text-gray-600">
+                    <span>Subtotal</span>
+                    <span class="font-semibold">₹{{ total_amount|default:amount_in_rupees }}</span>
+                </div>
+                <div class="flex justify-between text-sm text-gray-600">
+                    <span>Shipping & Handling</span>
+                    <span class="text-green-600 font-semibold">Standard Delivery</span>
+                </div>
+                <div class="flex justify-between text-base font-black text-gray-900 pt-2 border-t border-gray-100">
+                    <span>Total Amount Payable</span>
+                    <span class="text-indigo-600 text-xl font-black">₹{{ amount_in_rupees|floatformat:2 }}</span>
+                </div>
+            </div>
+
+            <!-- Error message container -->
+            <div id="payment-error" class="hidden mt-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-3">
+                <i class="ri-error-warning-fill text-xl shrink-0"></i>
+                <span id="payment-error-msg">Payment verification failed. Please try again.</span>
+            </div>
+
+            <!-- Pay Button & Badges -->
+            <div class="mt-8">
+                <button id="rzp-button" type="button" class="w-full py-4 px-6 rounded-2xl bg-[#1E22D8] hover:bg-blue-700 text-white font-bold text-base shadow-lg shadow-indigo-600/20 hover:shadow-indigo-600/30 transition-all flex items-center justify-center gap-2">
+                    <i class="ri-lock-2-line text-lg"></i>
+                    <span id="btn-text">Pay ₹{{ amount_in_rupees|floatformat:2 }} via Razorpay</span>
+                </button>
+
+                <div class="mt-4 flex flex-wrap items-center justify-center gap-6 text-xs text-gray-400">
+                    <span class="flex items-center gap-1.5"><i class="ri-shield-check-line text-green-500"></i> UPI, Cards, Netbanking</span>
+                    <span class="flex items-center gap-1.5"><i class="ri-lock-line text-indigo-500"></i> 256-Bit SSL Encrypted</span>
+                    <span class="flex items-center gap-1.5"><i class="ri-refresh-line text-blue-500"></i> Instant Confirmation</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Razorpay Checkout JS Integration -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script>
+        const btn = document.getElementById('rzp-button');
+        const btnText = document.getElementById('btn-text');
+        const errBox = document.getElementById('payment-error');
+        const errMsg = document.getElementById('payment-error-msg');
+
+        const options = {
+            "key": "{{ razorpay_key_id }}",
+            "amount": "{{ amount }}",
+            "currency": "INR",
+            "name": "SKEGE",
+            "description": "Payment for Order #{{ order.id }}",
+            "image": "https://cdn-icons-png.flaticon.com/512/3081/3081559.png",
+            "order_id": "{{ order_id }}",
+            "handler": function (response) {
+                // Set loading state
+                btn.disabled = true;
+                btnText.innerText = "Verifying Payment...";
+                errBox.classList.add('hidden');
+
+                // Send payment credentials to backend verification
+                const formData = new URLSearchParams();
+                formData.append('razorpay_payment_id', response.razorpay_payment_id || '');
+                formData.append('razorpay_order_id', response.razorpay_order_id || options.order_id);
+                formData.append('razorpay_signature', response.razorpay_signature || '');
+
+                fetch("{% url 'done' %}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "X-CSRFToken": "{{ csrf_token }}"
+                    },
+                    body: formData.toString()
+                })
+                .then(function(res) {
+                    return res.json();
+                })
+                .then(function(data) {
+                    if (data && data.status === 'success') {
+                        // Automatically redirect user to the Home Page
+                        btnText.innerText = "Payment Successful! Redirecting...";
+                        window.location.href = data.redirect_url || "{% url 'home' %}";
+                    } else {
+                        // Verification failed or pending - DO NOT redirect
+                        btn.disabled = false;
+                        btnText.innerText = "Retry Payment";
+                        errMsg.innerText = (data && data.message) ? data.message : "Payment verification failed. Please try again.";
+                        errBox.classList.remove('hidden');
+                    }
+                })
+                .catch(function(err) {
+                    console.error("Verification error:", err);
+                    btn.disabled = false;
+                    btnText.innerText = "Retry Payment";
+                    errMsg.innerText = "Unable to verify payment with server. Please check your connection.";
+                    errBox.classList.remove('hidden');
+                });
+            },
+            "prefill": {
+                "name": "{{ order.customer.username }}",
+                "email": "{{ order.customer.email }}",
+                "contact": "{{ order.phoneNumber }}"
+            },
+            "theme": {
+                "color": "#1E22D8"
+            },
+            "modal": {
+                "ondismiss": function() {
+                    btn.disabled = false;
+                    btnText.innerText = "Pay ₹{{ amount_in_rupees|floatformat:2 }} via Razorpay";
+                }
+            }
+        };
+
+        const rzp = new Razorpay(options);
+        btn.onclick = function(e) {
+            e.preventDefault();
+            rzp.open();
+        };
+
+        // Open Razorpay payment automatically on load for smoother UX
+        window.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                try {
+                    rzp.open();
+                } catch(e) {
+                    console.log("Auto-open blocked, user can click to pay.");
+                }
+            }, 600);
+        });
+    </script>
+
+    {% else %}
+    <div class="text-center py-16 bg-white rounded-3xl border border-gray-200/80 p-8">
+        <i class="ri-shopping-bag-line text-4xl text-gray-300 mb-3 block"></i>
+        <h2 class="text-lg font-bold text-gray-900">No Items Found in this Order</h2>
+        <p class="text-sm text-gray-500 mt-1 mb-6">Looks like this order has already been processed or is empty.</p>
+        <a href="{% url 'home' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1E22D8] text-white text-sm font-bold">
+            Return to Store
+        </a>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

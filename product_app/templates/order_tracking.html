@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block title %}Track Order #{{ order.id }} | SKEGE{% endblock %}
+
+{% block base %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    
+    <!-- Top Back Link & Header -->
+    <div class="mb-8">
+        <a href="{% url 'ordersummery' %}" class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-500 hover:text-gray-900 transition mb-4">
+            <i class="ri-arrow-left-line"></i>
+            <span>Back to My Orders</span>
+        </a>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-gray-200">
+            <div>
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-indigo-600 mb-1">
+                    <i class="ri-map-pin-time-line"></i>
+                    <span>Live Delivery Tracking</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <h1 class="text-2xl sm:text-3xl font-black text-gray-900 uppercase tracking-tight">Order #{{ order.id }}</h1>
+                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border {{ order.status_badge_class }}">
+                        {{ order.get_order_status_display }}
+                    </span>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Placed on {{ order.created_date|date:"d M Y" }} &bull; Payment: {{ order.payment_option }}</p>
+            </div>
+
+            <div>
+                {% if order.order_status == 'DELIVERED' %}
+                <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+                    <i class="ri-checkbox-circle-fill text-emerald-500 text-base"></i>
+                    <span>Package Delivered</span>
+                </span>
+                {% elif order.order_status == 'CANCELLED' %}
+                <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-50 text-red-700 border border-red-200 text-xs font-bold">
+                    <i class="ri-close-circle-fill text-red-500 text-base"></i>
+                    <span>Order Cancelled</span>
+                </span>
+                {% else %}
+                <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
+                    <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+                    <span>In Progress</span>
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Stepper / Delivery Timeline Card -->
+    {% if order.order_status == 'CANCELLED' %}
+    <div class="bg-red-50/70 border border-red-200 rounded-3xl p-6 mb-8 text-center sm:text-left flex flex-col sm:flex-row items-center gap-4">
+        <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-2xl shrink-0">
+            <i class="ri-error-warning-line"></i>
+        </div>
+        <div>
+            <h3 class="font-bold text-red-900 text-sm">This order was cancelled</h3>
+            <p class="text-xs text-red-700 mt-0.5">If you have any questions or require a refund update, please contact our support team at support@skege.com.</p>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-8 shadow-xs mb-8">
+        <h2 class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-6">Delivery Progress</h2>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 text-center">
+            
+            <!-- Step 1: Placed -->
+            <div class="flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold mb-2 bg-[#1E22D8] text-white shadow-xs">
+                    <i class="ri-check-line text-lg"></i>
+                </div>
+                <span class="font-bold text-xs text-gray-900">Order Placed</span>
+                <span class="text-[10px] text-gray-400 mt-0.5">{{ order.created_date|date:"d M" }}</span>
+            </div>
+
+            <!-- Step 2: Confirmed -->
+            <div class="flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold mb-2 {% if order.order_status != 'PLACED' %}bg-[#1E22D8] text-white shadow-xs{% else %}bg-gray-100 text-gray-400{% endif %}">
+                    {% if order.order_status != 'PLACED' %}<i class="ri-check-line text-lg"></i>{% else %}2{% endif %}
+                </div>
+                <span class="font-medium text-xs {% if order.order_status != 'PLACED' %}font-bold text-gray-900{% else %}text-gray-400{% endif %}">Confirmed</span>
+                <span class="text-[10px] text-gray-400 mt-0.5">{% if order.is_paid %}Paid{% else %}COD{% endif %}</span>
+            </div>
+
+            <!-- Step 3: Processing -->
+            <div class="flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold mb-2 {% if order.order_status in 'PROCESSING,SHIPPED,IN_TRANSIT,OUT_FOR_DELIVERY,DELIVERED' %}bg-[#1E22D8] text-white shadow-xs{% else %}bg-gray-100 text-gray-400{% endif %}">
+                    {% if order.order_status in 'PROCESSING,SHIPPED,IN_TRANSIT,OUT_FOR_DELIVERY,DELIVERED' %}<i class="ri-check-line text-lg"></i>{% else %}3{% endif %}
+                </div>
+                <span class="font-medium text-xs {% if order.order_status in 'PROCESSING,SHIPPED,IN_TRANSIT,OUT_FOR_DELIVERY,DELIVERED' %}font-bold text-gray-900{% else %}text-gray-400{% endif %}">Processing</span>
+                <span class="text-[10px] text-gray-400 mt-0.5">Packing</span>
+            </div>
+
+            <!-- Step 4: Shipped -->
+            <div class="flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold mb-2 {% if order.order_status in 'SHIPPED,IN_TRANSIT,OUT_FOR_DELIVERY,DELIVERED' %}bg-[#1E22D8] text-white shadow-xs{% else %}bg-gray-100 text-gray-400{% endif %}">
+                    {% if order.order_status in 'SHIPPED,IN_TRANSIT,OUT_FOR_DELIVERY,DELIVERED' %}<i class="ri-check-line text-lg"></i>{% else %}4{% endif %}
+                </div>
+                <span class="font-medium text-xs {% if order.order_status in 'SHIPPED,IN_TRANSIT,OUT_FOR_DELIVERY,DELIVERED' %}font-bold text-gray-900{% else %}text-gray-400{% endif %}">Dispatched</span>
+                <span class="text-[10px] text-gray-400 mt-0.5">{{ order.shipped_at|date:"d M"|default:"Pending" }}</span>
+            </div>
+
+            <!-- Step 5: In Transit / Out for Delivery -->
+            <div class="flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold mb-2 {% if order.order_status in 'IN_TRANSIT,OUT_FOR_DELIVERY,DELIVERED' %}bg-[#1E22D8] text-white shadow-xs{% else %}bg-gray-100 text-gray-400{% endif %}">
+                    {% if order.order_status in 'IN_TRANSIT,OUT_FOR_DELIVERY,DELIVERED' %}<i class="ri-check-line text-lg"></i>{% else %}5{% endif %}
+                </div>
+                <span class="font-medium text-xs {% if order.order_status in 'IN_TRANSIT,OUT_FOR_DELIVERY,DELIVERED' %}font-bold text-gray-900{% else %}text-gray-400{% endif %}">On the Way</span>
+                <span class="text-[10px] text-gray-400 mt-0.5">Courier Hub</span>
+            </div>
+
+            <!-- Step 6: Delivered -->
+            <div class="flex flex-col items-center">
+                <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold mb-2 {% if order.order_status == 'DELIVERED' %}bg-emerald-600 text-white shadow-xs{% else %}bg-gray-100 text-gray-400{% endif %}">
+                    {% if order.order_status == 'DELIVERED' %}<i class="ri-checkbox-circle-fill text-lg"></i>{% else %}6{% endif %}
+                </div>
+                <span class="font-medium text-xs {% if order.order_status == 'DELIVERED' %}font-bold text-emerald-700{% else %}text-gray-400{% endif %}">Delivered</span>
+                <span class="text-[10px] text-gray-400 mt-0.5">{{ order.delivered_at|date:"d M"|default:"" }}</span>
+            </div>
+
+        </div>
+
+        <!-- Carrier & Tracking Info -->
+        {% if order.tracking_number %}
+        <div class="mt-8 pt-6 border-t border-gray-100 bg-gray-50/70 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 text-xs">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg">
+                    <i class="ri-truck-line"></i>
+                </div>
+                <div>
+                    <span class="text-gray-400 block text-[10px] uppercase font-bold">Courier Partner</span>
+                    <strong class="text-gray-900">{{ order.courier_name|default:"Express Logistics" }}</strong>
+                </div>
+            </div>
+            <div>
+                <span class="text-gray-400 block text-[10px] uppercase font-bold">Consignment Number</span>
+                <span class="font-mono font-bold text-indigo-600 bg-white px-3 py-1 rounded-lg border border-gray-200">{{ order.tracking_number }}</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- 2 Column: Items and Destination -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        
+        <!-- Ordered Products (8 Cols) -->
+        <div class="md:col-span-8 bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-8 shadow-xs">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">Ordered Items Summary</h2>
+            
+            <div class="divide-y divide-gray-100">
+                {% for i in items %}
+                <div class="py-4 first:pt-0 last:pb-0 flex items-center justify-between gap-4 text-xs sm:text-sm">
+                    <div class="flex items-center gap-3">
+                        <div class="w-14 h-16 bg-gray-50 rounded-xl overflow-hidden border border-gray-100 shrink-0 flex items-center justify-center">
+                            {% if i.product_object.product_img %}
+                            <img src="{{ i.product_object.product_img.url }}" alt="{{ i.product_object.title }}" class="w-full h-full object-cover">
+                            {% else %}
+                            <i class="ri-t-shirt-line text-gray-300 text-2xl"></i>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-gray-900 line-clamp-1">{{ i.product_object.title }}</h3>
+                            <div class="flex items-center gap-2 mt-1 text-gray-500 text-xs">
+                                {% if i.size_object %}
+                                <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-semibold">Size: {{ i.size_object.size }}</span>
+                                {% endif %}
+                                <span>Qty: <strong class="text-gray-800">{{ i.quantity }}</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="font-black text-gray-900 text-sm sm:text-base">₹{{ i.price }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Price Breakdown -->
+            <div class="mt-6 pt-6 border-t border-gray-100 space-y-2 text-xs sm:text-sm text-gray-600">
+                <div class="flex justify-between">
+                    <span>Subtotal</span>
+                    <span class="font-semibold text-gray-900">₹{{ subtotal|floatformat:2 }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Standard Shipping Fee</span>
+                    <span class="font-semibold text-gray-900">₹{{ shipping_fee|floatformat:2 }}</span>
+                </div>
+                <div class="flex justify-between text-base font-black text-gray-900 pt-3 border-t border-gray-100">
+                    <span>Total Amount</span>
+                    <span class="text-indigo-600 text-lg">₹{{ grand_total|floatformat:2 }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shipping Destination (4 Cols) -->
+        <div class="md:col-span-4 bg-white rounded-3xl border border-gray-200/90 p-6 shadow-xs text-xs space-y-4">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-gray-400">Shipping Destination</h2>
+            
+            <div class="flex items-start gap-3 bg-gray-50 p-4 rounded-2xl border border-gray-100">
+                <i class="ri-map-pin-2-fill text-indigo-600 text-lg shrink-0 mt-0.5"></i>
+                <div>
+                    <span class="font-bold text-gray-900 block mb-1">Delivery Address</span>
+                    <p class="text-gray-600 leading-relaxed">{{ order.address }}</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 bg-gray-50 p-4 rounded-2xl border border-gray-100">
+                <i class="ri-phone-fill text-indigo-600 text-lg shrink-0"></i>
+                <div>
+                    <span class="font-bold text-gray-900 block">Recipient Contact</span>
+                    <span class="text-gray-600 font-mono">{{ order.phoneNumber }}</span>
+                </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 text-[11px] text-gray-600">
+                <span class="font-bold text-indigo-900 block mb-0.5">Need Help?</span>
+                If you have questions regarding your shipment, reach out to <a href="mailto:support@skege.com" class="text-indigo-600 font-bold underline">support@skege.com</a> with Order #{{ order.id }}.
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

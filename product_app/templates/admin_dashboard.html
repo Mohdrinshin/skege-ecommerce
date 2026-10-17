@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Console | SKEGE</title>
+    <!-- Tailwind CSS 4 -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .skege-gradient {
+            background: linear-gradient(135deg, #1E22D8 0%, #15189e 100%);
+        }
+        /* Custom scrollbar for clean aesthetics */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f8fafc; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-[#F8FAFC] min-h-screen text-slate-900 antialiased flex flex-col">
+
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden hidden transition-opacity duration-200"></div>
+
+    <div class="flex flex-1 min-h-screen">
+        
+        <!-- SIDEBAR NAVIGATION -->
+        <aside id="admin-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200/80 flex flex-col justify-between transition-transform duration-300 transform -translate-x-full lg:translate-x-0 lg:static lg:inset-auto">
+            
+            <!-- Top Section: Brand & Nav Links -->
+            <div class="p-5 flex-1 flex flex-col overflow-y-auto">
+                
+                <!-- SKEGE Console Brand -->
+                <div class="flex items-center justify-between pb-6 mb-6 border-b border-slate-100">
+                    <a href="{% url 'admin_dashboard' %}" class="flex items-center gap-2 group">
+                        <div class="w-9 h-9 rounded-xl skege-gradient flex items-center justify-center text-white font-black text-lg shadow-md shadow-indigo-600/20 group-hover:scale-105 transition-transform">
+                            #
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="font-extrabold text-slate-900 tracking-tight text-base leading-none">SKEGE</span>
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-[#1E22D8] mt-0.5">Admin Console</span>
+                        </div>
+                    </a>
+                    <button onclick="toggleSidebar()" class="lg:hidden p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg">
+                        <i class="ri-close-line text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Menu -->
+                <div class="space-y-6">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-3 block mb-2">Order Operations</span>
+                        <nav class="space-y-1">
+                            <a href="{% url 'admin_dashboard' %}" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold bg-[#1E22D8] text-white shadow-sm shadow-indigo-600/25">
+                                <span class="flex items-center gap-2.5">
+                                    <i class="ri-dashboard-3-fill text-base"></i>
+                                    <span>Orders & Tracking</span>
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/20 text-white">{{ total_orders }}</span>
+                            </a>
+                        </nav>
+                    </div>
+
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-3 block mb-2">Catalog & Products</span>
+                        <nav class="space-y-1">
+                            <a href="/admin/product_app/productmodel/" target="_blank" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors group">
+                                <span class="flex items-center gap-2.5">
+                                    <i class="ri-t-shirt-line text-base text-slate-400 group-hover:text-[#1E22D8] transition-colors"></i>
+                                    <span>Products</span>
+                                </span>
+                                <span class="text-[11px] font-medium text-slate-400">{{ total_products }}</span>
+                            </a>
+                            <a href="/admin/product_app/category/" target="_blank" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors group">
+                                <i class="ri-folders-line text-base text-slate-400 group-hover:text-[#1E22D8] transition-colors"></i>
+                                <span>Categories</span>
+                            </a>
+                            <a href="/admin/product_app/brandmodel/" target="_blank" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors group">
+                                <i class="ri-price-tag-3-line text-base text-slate-400 group-hover:text-[#1E22D8] transition-colors"></i>
+                                <span>Brands</span>
+                            </a>
+                        </nav>
+                    </div>
+
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-3 block mb-2">System & Store</span>
+                        <nav class="space-y-1">
+                            <a href="/admin/user_app/customusermodel/" target="_blank" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors group">
+                                <i class="ri-user-star-line text-base text-slate-400 group-hover:text-[#1E22D8] transition-colors"></i>
+                                <span>Customer Accounts</span>
+                            </a>
+                            <a href="/admin/" target="_blank" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors group">
+                                <i class="ri-settings-4-line text-base text-slate-400 group-hover:text-[#1E22D8] transition-colors"></i>
+                                <span>Django Admin</span>
+                            </a>
+                            <a href="{% url 'home' %}" target="_blank" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors group">
+                                <span class="flex items-center gap-2.5">
+                                    <i class="ri-external-link-line text-base text-slate-400 group-hover:text-[#1E22D8] transition-colors"></i>
+                                    <span>Storefront</span>
+                                </span>
+                                <i class="ri-arrow-right-up-line text-xs text-slate-400"></i>
+                            </a>
+                        </nav>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Bottom Section: Current Admin Profile & Logout -->
+            <div class="p-4 border-t border-slate-100 bg-slate-50/60">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 truncate">
+                        <div class="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase shadow-xs shrink-0">
+                            {{ request.user.username|first|default:"A" }}
+                        </div>
+                        <div class="truncate">
+                            <span class="block text-xs font-bold text-slate-900 truncate leading-tight">{{ request.user.username }}</span>
+                            <span class="block text-[10px] text-slate-500 font-medium">Administrator</span>
+                        </div>
+                    </div>
+                    <a href="{% url 'admin_logout' %}" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0" title="Sign Out">
+                        <i class="ri-logout-box-r-line text-base"></i>
+                    </a>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+            
+            <!-- TOP NAVBAR -->
+            <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
+                <div class="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                    
+                    <!-- Mobile Hamburger & Page Context -->
+                    <div class="flex items-center gap-3">
+                        <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors">
+                            <i class="ri-menu-2-line text-xl"></i>
+                        </button>
+                        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                            <span>Console</span>
+                            <i class="ri-arrow-right-s-line text-slate-300"></i>
+                            <span class="text-slate-900 font-bold">Orders & Delivery</span>
+                        </div>
+                    </div>
+
+                    <!-- Top Right Quick Info -->
+                    <div class="flex items-center gap-3">
+                        <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-700 text-xs font-bold">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span>System Live</span>
+                        </div>
+                        <a href="{% url 'home' %}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors">
+                            <i class="ri-store-2-line text-slate-400"></i>
+                            <span class="hidden sm:inline">Storefront</span>
+                        </a>
+                    </div>
+
+                </div>
+            </header>
+
+            <!-- PAGE BODY -->
+            <main class="p-4 sm:p-6 lg:p-8 space-y-6 flex-1">
+                
+                <!-- Page Title & Summary Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Order & Fulfillment Center</h1>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">Real-time lifecycle tracking, courier consignment updates, and verified revenue statistics.</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a href="{% url 'admin_dashboard' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs">
+                            <i class="ri-refresh-line"></i>
+                            <span>Refresh Data</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- KPI METRICS GRID -->
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 sm:gap-4">
+                    
+                    <!-- 1. Total Orders -->
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:border-slate-300 transition-all">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Orders</span>
+                            <div class="w-6 h-6 rounded-lg bg-indigo-50 text-[#1E22D8] flex items-center justify-center text-xs">
+                                <i class="ri-shopping-bag-3-line"></i>
+                            </div>
+                        </div>
+                        <span class="text-2xl font-black text-slate-900 block">{{ total_orders }}</span>
+                        <span class="text-[10px] text-slate-400 font-medium">All recorded</span>
+                    </div>
+
+                    <!-- 2. Total Revenue (Paid Only) -->
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs col-span-2 sm:col-span-1 hover:border-emerald-300 transition-all">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Paid Revenue</span>
+                            <div class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
+                                <i class="ri-wallet-3-line"></i>
+                            </div>
+                        </div>
+                        <span class="text-2xl font-black text-slate-900 block truncate">₹{{ total_revenue|floatformat:2 }}</span>
+                        <span class="text-[10px] text-emerald-600 font-bold">Verified paid</span>
+                    </div>
+
+                    <!-- 3. Placed -->
+                    <div class="bg-white p-4 rounded-2xl border border-blue-100 shadow-2xs hover:border-blue-200 transition-all">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Placed</span>
+                            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                        </div>
+                        <span class="text-2xl font-black text-blue-700 block">{{ pending_orders }}</span>
+                        <span class="text-[10px] text-slate-400 font-medium">New orders</span>
+                    </div>
+
+                    <!-- 4. Processing & Confirmed -->
+                    <div class="bg-white p-4 rounded-2xl border border-amber-100 shadow-2xs hover:border-amber-200 transition-all">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600">Processing</span>
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        </div>
+                        <span class="text-2xl font-black text-amber-700 block">{{ confirmed_orders|add:processing_orders }}</span>
+                        <span class="text-[10px] text-slate-400 font-medium">Packing / Ready</span>
+                    </div>
+
+                    <!-- 5. In Transit / Shipped -->
+                    <div class="bg-white p-4 rounded-2xl border border-purple-100 shadow-2xs hover:border-purple-200 transition-all">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-purple-600">In Transit</span>
+                            <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                        </div>
+                        <span class="text-2xl font-black text-purple-700 block">{{ shipped_orders }}</span>
+                        <span class="text-[10px] text-slate-400 font-medium">With couriers</span>
+                    </div>
+
+                    <!-- 6. Delivered -->
+                    <div class="bg-white p-4 rounded-2xl border border-emerald-100 shadow-2xs hover:border-emerald-200 transition-all">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Delivered</span>
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        </div>
+                        <span class="text-2xl font-black text-emerald-700 block">{{ delivered_orders }}</span>
+                        <span class="text-[10px] text-slate-400 font-medium">Completed</span>
+                    </div>
+
+                    <!-- 7. Cancelled -->
+                    <div class="bg-white p-4 rounded-2xl border border-rose-100 shadow-2xs hover:border-rose-200 transition-all">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-rose-500">Cancelled</span>
+                            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                        </div>
+                        <span class="text-2xl font-black text-rose-600 block">{{ cancelled_orders }}</span>
+                        <span class="text-[10px] text-slate-400 font-medium">Voided</span>
+                    </div>
+
+                </div>
+
+                <!-- SEARCH & FILTER TOOLBAR -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
+                    <form method="get" action="{% url 'admin_dashboard' %}" class="flex flex-col md:flex-row items-center justify-between gap-3">
+                        
+                        <!-- Search Box -->
+                        <div class="relative w-full md:w-96">
+                            <input 
+                                type="text" 
+                                name="q" 
+                                value="{{ q|default:'' }}" 
+                                placeholder="Search Order ID, Customer, Email, Tracking #..." 
+                                class="w-full pl-9 pr-4 py-2 text-xs bg-slate-50/80 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-[#1E22D8] focus:ring-2 focus:ring-indigo-600/10 transition-all font-medium placeholder:text-slate-400"
+                            >
+                            <i class="ri-search-line absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+                        </div>
+
+                        <!-- Dropdown Filters -->
+                        <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+                            <!-- Delivery Status Filter -->
+                            <div class="relative">
+                                <select name="status" onchange="this.form.submit()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-semibold focus:outline-none focus:border-[#1E22D8] focus:bg-white transition-colors cursor-pointer pr-8">
+                                    <option value="">All Delivery Statuses</option>
+                                    {% for code, label in status_choices %}
+                                    <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <!-- Payment Status Filter -->
+                            <div class="relative">
+                                <select name="payment" onchange="this.form.submit()" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-semibold focus:outline-none focus:border-[#1E22D8] focus:bg-white transition-colors cursor-pointer pr-8">
+                                    <option value="">All Payments</option>
+                                    <option value="paid" {% if payment_filter == 'paid' %}selected{% endif %}>Paid Only</option>
+                                    <option value="unpaid" {% if payment_filter == 'unpaid' %}selected{% endif %}>Unpaid / COD Pending</option>
+                                </select>
+                            </div>
+
+                            {% if q or status_filter or payment_filter %}
+                            <a href="{% url 'admin_dashboard' %}" class="inline-flex items-center gap-1 text-xs text-rose-600 hover:text-rose-700 font-bold px-2 py-1.5 rounded-lg hover:bg-rose-50 transition-colors">
+                                <i class="ri-close-circle-line"></i>
+                                <span>Reset</span>
+                            </a>
+                            {% endif %}
+                        </div>
+
+                    </form>
+                </div>
+
+                <!-- ORDERS MANAGEMENT TABLE -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 uppercase tracking-wider font-bold">
+                                    <th class="py-3.5 px-4 sm:px-6">Order ID</th>
+                                    <th class="py-3.5 px-4">Customer</th>
+                                    <th class="py-3.5 px-4">Items</th>
+                                    <th class="py-3.5 px-4">Date Placed</th>
+                                    <th class="py-3.5 px-4">Payment</th>
+                                    <th class="py-3.5 px-4">Delivery Lifecycle</th>
+                                    <th class="py-3.5 px-4">Total</th>
+                                    <th class="py-3.5 px-4 sm:px-6 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                {% for order in page_obj %}
+                                <tr class="hover:bg-slate-50/70 transition-colors group">
+                                    
+                                    <!-- Order ID -->
+                                    <td class="py-4 px-4 sm:px-6 font-mono font-bold text-slate-900 whitespace-nowrap">
+                                        <a href="{% url 'admin_order_detail' order.id %}" class="hover:text-[#1E22D8] transition-colors">
+                                            #{{ order.id }}
+                                        </a>
+                                    </td>
+
+                                    <!-- Customer Profile -->
+                                    <td class="py-4 px-4">
+                                        <div class="flex items-center gap-2.5">
+                                            <div class="w-7 h-7 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
+                                                {{ order.customer.username|first|default:"U" }}
+                                            </div>
+                                            <div class="truncate">
+                                                <span class="font-bold text-slate-900 block truncate leading-tight">{{ order.customer.username }}</span>
+                                                <span class="text-[11px] text-slate-400 block truncate max-w-[150px]">{{ order.customer.email }}</span>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Items Count -->
+                                    <td class="py-4 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 font-semibold text-slate-700">
+                                            <i class="ri-t-shirt-line text-slate-400"></i>
+                                            <span>{{ order.orderitem_set.count }} item{{ order.orderitem_set.count|pluralize }}</span>
+                                        </span>
+                                    </td>
+
+                                    <!-- Date Placed -->
+                                    <td class="py-4 px-4 text-slate-600 whitespace-nowrap">
+                                        <span class="font-medium">{{ order.created_date|date:"d M Y" }}</span>
+                                    </td>
+
+                                    <!-- Payment Status -->
+                                    <td class="py-4 px-4 whitespace-nowrap">
+                                        <div>
+                                            {% if order.is_paid %}
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                <i class="ri-checkbox-circle-fill text-emerald-500"></i>
+                                                <span>Paid</span>
+                                            </span>
+                                            {% else %}
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                                <i class="ri-time-line text-amber-500"></i>
+                                                <span>Unpaid</span>
+                                            </span>
+                                            {% endif %}
+                                            <span class="block text-[10px] text-slate-400 font-medium mt-0.5">
+                                                {% if order.payment_option == "ONLINE" %}Online (Razorpay){% else %}Cash On Delivery{% endif %}
+                                            </span>
+                                        </div>
+                                    </td>
+
+                                    <!-- Delivery Status -->
+                                    <td class="py-4 px-4 whitespace-nowrap">
+                                        <div>
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border {{ order.status_badge_class }}">
+                                                <i class="ri-truck-line text-[11px]"></i>
+                                                <span>{{ order.get_order_status_display }}</span>
+                                            </span>
+                                            {% if order.tracking_number %}
+                                            <span class="block text-[10px] text-slate-500 font-mono mt-0.5 font-medium">
+                                                Track: {{ order.tracking_number }}
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+
+                                    <!-- Total Amount -->
+                                    <td class="py-4 px-4 font-black text-slate-900 whitespace-nowrap">
+                                        ₹{{ order.total_amount|floatformat:2 }}
+                                    </td>
+
+                                    <!-- Actions -->
+                                    <td class="py-4 px-4 sm:px-6 text-right whitespace-nowrap">
+                                        <a href="{% url 'admin_order_detail' order.id %}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-[#1E22D8] text-slate-700 hover:text-white font-bold transition-all shadow-2xs group-hover:bg-[#1E22D8] group-hover:text-white">
+                                            <span>Manage</span>
+                                            <i class="ri-arrow-right-s-line text-sm"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="py-16 text-center text-slate-400">
+                                        <div class="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center mx-auto mb-3 text-2xl text-slate-300">
+                                            <i class="ri-inbox-line"></i>
+                                        </div>
+                                        <p class="text-sm font-bold text-slate-700">No orders found</p>
+                                        <p class="text-xs text-slate-400 mt-0.5">Try resetting or adjusting your search and status filters.</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if page_obj.has_other_pages %}
+                    <div class="px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+                        <span>Showing Page <strong class="text-slate-800">{{ page_obj.number }}</strong> of <strong class="text-slate-800">{{ page_obj.paginator.num_pages }}</strong> ({{ page_obj.paginator.count }} total orders)</span>
+                        <div class="flex items-center gap-1.5">
+                            {% if page_obj.has_previous %}
+                            <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&status={{ status_filter }}&payment={{ payment_filter }}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 font-bold text-slate-700 shadow-2xs transition-all">
+                                <i class="ri-arrow-left-s-line me-1"></i>Previous
+                            </a>
+                            {% endif %}
+                            {% if page_obj.has_next %}
+                            <a href="?page={{ page_obj.next_page_number }}&q={{ q }}&status={{ status_filter }}&payment={{ payment_filter }}" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 font-bold text-slate-700 shadow-2xs transition-all">
+                                Next<i class="ri-arrow-right-s-line ms-1"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                </div>
+
+            </main>
+
+            <!-- Admin Footer -->
+            <footer class="bg-white border-t border-slate-200/80 px-6 py-4 text-center text-xs text-slate-400">
+                &copy; 2026 SKEGE Console &bull; Private Administrative Environment &bull; Authorized Access Only
+            </footer>
+
+        </div>
+
+    </div>
+
+    <!-- Mobile Sidebar Toggle Script -->
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('admin-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+    </script>
+
+</body>
+</html>
