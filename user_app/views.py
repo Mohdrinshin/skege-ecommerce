@@ -325,7 +325,7 @@ class Phone_number(View):
                 account_sid = settings.TWILIO_ACCOUNT_SID
                 auth_token = settings.TWILIO_AUTH_TOKEN
                 client = Client(account_sid, auth_token)
-                from_number = getattr(settings, 'TWILIO_PHONE_NUMBER', '+15072600494')
+                from_number = settings.TWILIO_PHONE_NUMBER
                 message = client.messages.create(
                     from_=from_number,
                     body=f"Your OTP is {otp}",
